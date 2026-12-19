@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { SilkAurora } from "@/components/ui/silk-aurora";
 import { FlippingWordSwap } from "@/components/ui/flipping-word-swap";
@@ -47,9 +47,31 @@ function useSideLayout() {
   return side;
 }
 
+/** Preloads a sound and returns a function that plays it (overlapping clicks are fine). */
+function useClickSound(src: string) {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    const audio = new Audio(src);
+    audio.preload = "auto";
+    audioRef.current = audio;
+    return () => {
+      audioRef.current = null;
+    };
+  }, [src]);
+
+  return useCallback(() => {
+    const shot = audioRef.current?.cloneNode(true) as
+      | HTMLAudioElement
+      | undefined;
+    shot?.play().catch(() => {});
+  }, []);
+}
+
 export function TicTacToe() {
   const boxRef = useRef<HTMLElement | null>(null);
   const sideLayout = useSideLayout();
+  const playClick = useClickSound("/click.mp3");
   const [board, setBoard] = useState<Mark[]>(() => Array(9).fill(null));
   const [xTurn, setXTurn] = useState(true);
 
@@ -58,6 +80,7 @@ export function TicTacToe() {
 
   const play = (index: number) => {
     if (board[index] || over) return;
+    playClick();
     const next = board.slice();
     next[index] = xTurn ? "X" : "O";
     setBoard(next);
@@ -65,6 +88,7 @@ export function TicTacToe() {
   };
 
   const restart = () => {
+    playClick();
     setBoard(Array(9).fill(null));
     setXTurn(true);
   };
